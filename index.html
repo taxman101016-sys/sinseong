@@ -598,10 +598,12 @@ function setup(g){const r=g.scene;r.updateMatrixWorld(true);r.traverse(o=>{if(o.
  for(const s of['L','R']){const a=N['arm_group_'+s],e=new THREE.Group();const sx=s==='L'?1:-1,jm=N[s==='L'?'elbow':'elbow_1'].material;e.position.set(22*sx,-201,0);a.add(e);/* 모델 안쪽은 도면 단위 */const jc=(rr,w,x,y)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rr,rr,w,20),jm);m.rotation.z=PI/2;m.position.set(x*sx,y,0);a.add(m);};jc(42,50,20,-201);jc(30,36,-4,-8);{const m=new THREE.Mesh(new THREE.BoxGeometry(36,64,56),jm);m.position.set(-6*sx,-36,0);a.add(m);}e.updateMatrixWorld(true);for(const n of['forearm_','forearm_d_','cuff_o_','cuff_i_','hand_'])if(N[n+s])e.attach(N[n+s]);N['elbow_axis_'+s]=e;a.rotation.order='YXZ';}
  for(const c of N.hand_R.children)if(!c.isMesh&&!/^finger/.test(c.name)&&c.children.length){c.name='thumb_R';N.thumb_R=c;const k=c.children.find(x=>!x.isMesh);if(k){k.name='thumb_R1';N.thumb_R1=k;}}
  // 같은 관절 안에서 같은 재질끼리 합쳐서 가볍게
- const piv=new Set(Object.entries(N).filter(([n])=>/^(hip_axis|knee_axis|cap_axis|ankle_axis|arm_group|elbow_axis|glass_wings|gate_door|fold_\d|chest_gate|head|finger\d_\d_1$|thumb_R|hand_[LR]$)/.test(n)).map(e=>e[1]));piv.add(r);const own=o=>{while(!piv.has(o))o=o.parent;return o;},B=new Map();r.updateMatrixWorld(true);
- r.traverse(o=>{if(!o.isMesh)return;const p=own(o),k=o.material.uuid;let m=B.get(p);if(!m)B.set(p,m=new Map());if(!m.has(k))m.set(k,{mat:o.material,l:[]});let q=o.geometry.clone();if(q.index)q=q.toNonIndexed();for(const n in q.attributes)if(!['position','normal','uv'].includes(n))q.deleteAttribute(n);if(!q.attributes.uv)q.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));q.morphAttributes={};const mw=new THREE.Matrix4().copy(p.matrixWorld).invert().multiply(o.matrixWorld);q.applyMatrix4(mw);m.get(k).l.push(q);m.get(k).o=(m.get(k).o||[]).concat(o);});
+ const piv=new Set(Object.entries(N).filter(([n])=>/^(hip_axis|knee_axis|cap_axis|ankle_axis|arm_group|elbow_axis|glass_wings|gate_door|fold_\d|chest_gate|head|finger\d_\d_1$|thumb_R)/.test(n)).map(e=>e[1]));piv.add(r);const own=o=>{while(!piv.has(o))o=o.parent;return o;},B=new Map(),PH=new Map();
+ /* 손바닥은 원래 자리(팔꿈치 묶음)에 두되, 각성 때 손과 함께 숨길 수 있게 따로 합친다 */
+ const palmKey=(o,p)=>{for(let h=o;h&&h!==p;h=h.parent)if(h===N.hand_L||h===N.hand_R){if(!PH.has(h))PH.set(h,{palm:h,p});return PH.get(h);}return p;};r.updateMatrixWorld(true);
+ r.traverse(o=>{if(!o.isMesh)return;const p=own(o),key=palmKey(o,p),k=o.material.uuid;let m=B.get(key);if(!m)B.set(key,m=new Map());if(!m.has(k))m.set(k,{mat:o.material,l:[]});let q=o.geometry.clone();if(q.index)q=q.toNonIndexed();for(const n in q.attributes)if(!['position','normal','uv'].includes(n))q.deleteAttribute(n);if(!q.attributes.uv)q.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));q.morphAttributes={};const mw=new THREE.Matrix4().copy(p.matrixWorld).invert().multiply(o.matrixWorld);q.applyMatrix4(mw);m.get(k).l.push(q);m.get(k).o=(m.get(k).o||[]).concat(o);});
  const tx=new THREE.TextureLoader().load(self.PNG);tx.flipY=false;tx.colorSpace=THREE.SRGBColorSpace;
- for(const[p,m]of B)for(const{mat,l,o}of m.values()){for(const x of o)x.parent.remove(x);const e=new THREE.Mesh(mergeGeometries(l),mat);if(mat.name==='school_mark')mat.map=tx;e.castShadow=!mat.transparent;e.receiveShadow=true;p.add(e);}
+ for(const[key,m]of B)for(const{mat,l,o}of m.values()){const p=key.palm?key.p:key;for(const x of o)x.parent.remove(x);const e=new THREE.Mesh(mergeGeometries(l),mat);if(mat.name==='school_mark')mat.map=tx;e.castShadow=!mat.transparent;e.receiveShadow=true;p.add(e);if(key.palm)(key.palm.userData.palm||=[]).push(e);}
  {/* 허리 관절 */const w=new THREE.Group();w.position.y=103/K;r.add(w);r.updateMatrixWorld(true);const bb=new THREE.Box3(),mv=[];for(const m of[...r.children])if(m.isMesh){bb.setFromObject(m);if((bb.min.y+bb.max.y)/2*K>108)mv.push(m);}
   for(const n of['head','glass_wings','arm_group_L','arm_group_R','cabin','chest_gate'])if(N[n])mv.push(N[n]);for(const m of mv)w.attach(m);A.tor=w;A.ws=N.glass_wings.scale.x;}
  r.scale.setScalar(K);bodyG.add(r);seat(A);}
@@ -1008,7 +1010,7 @@ function rise(){if(!ac||mute)return;const t=ac.currentTime,o=ac.createOscillator
 /* ───── 진행 ───── */
 let mt=0,time=0;function say(t,s=2.4){$('msg').textContent=t;$('msg').style.opacity=1;mt=s;}
 const V=new THREE.Vector3(),W=new THREE.Vector3();
-function step(d){time+=d;netTick(d);if(mt>0&&(mt-=d)<=0)$('msg').style.opacity=0;const P=S.mode==='play'&&!S.over,cin=S.oz||S.pz||S.wz;S.st=Math.max(0,S.st-d);S.lk=Math.max(0,S.lk-d);S.lkc=Math.max(0,S.lkc-d);hookTurn(S,d);if(S.rq>0){S.rq-=d;if(S.lk<=0&&!S.up&&P&&!S.lz){S.rq=0;fire();}}S.kn=damp(S.kn,S.down>0?1:0,S.down>0?3.4:2.4,d);if(S.over&&S.ot<9){const o=S.ot;S.ot+=d;if(o<2.6&&S.ot>=2.6)showEnd();}
+function step(d){unbend();time+=d;netTick(d);if(mt>0&&(mt-=d)<=0)$('msg').style.opacity=0;const P=S.mode==='play'&&!S.over,cin=S.oz||S.pz||S.wz;S.st=Math.max(0,S.st-d);S.lk=Math.max(0,S.lk-d);S.lkc=Math.max(0,S.lkc-d);hookTurn(S,d);if(S.rq>0){S.rq-=d;if(S.lk<=0&&!S.up&&P&&!S.lz){S.rq=0;fire();}}S.kn=damp(S.kn,S.down>0?1:0,S.down>0?3.4:2.4,d);if(S.over&&S.ot<9){const o=S.ot;S.ot+=d;if(o<2.6&&S.ot>=2.6)showEnd();}
  if(S.atk){S.sp=0;S.turn=0;}const tc=P&&!S.lz&&!S.atk&&stickOn();if(!tc)JC.dn=JC.go=false;const tw_=tc?wrap(stickGo(d)-S.h):0,f=P&&!S.lz&&!S.atk?(tc?Math.min(1,Math.hypot(joy.x,joy.y))*Math.max(0,Math.cos(tw_)):IN.f)*(S.shOn?.45:1)*(S.up||S.lt2<.4?0:1):0,t=(P&&!S.atk&&!(S.lt2<.4)?IN.t:0)*(S.lz?.3:1),run=IN.run&&f>0;const tg=f*(f<0?48:run?VR:VW)*(S.fly>.5?1.4:1);S.sp=damp(S.sp,tg,Math.abs(tg)>Math.abs(S.sp)?2.4:3.4,d);if(Math.abs(S.sp)<.3)S.sp=0;{const w=S.ds>0,v=dashTick(S,d);if(v)S.sp=v;else if(w)S.sp=tg>0?tg:46;}if(tc)S.turn=damp(S.turn,cl(tw_*7,-4,4),18,d);else if((look.on||look.tail)&&look.st&&P&&!S.lz){if(S.view)look.h=S.fy+S.lookY;else S.lookY=damp(S.lookY,0,10,d);const w=wrap(look.h-S.h);S.turn=damp(S.turn,cl(w*7,-2.8,2.8),16,d);if(look.tail&&(Math.abs(w)<.03||IN.t))look.st=look.tail=false;}else S.turn=damp(S.turn,t*(run?.6:.8),Math.abs(S.turn)>1?12:5,d);S.h+=S.turn*d*(S.ds>0?.25:1);if(P&&!cin&&S.fire){const yaw=S.view?S.fy+S.lookY:S.h+ly;const w=cl(wrap(yaw-S.h),-3.2*d,3.2*d);S.h+=w;if(!S.view){S.lookY-=w;ly-=w;}}
  let nx=S.x+(Math.sin(S.h)*S.sp+S.kx)*d,nz=S.z+(Math.cos(S.h)*S.sp+S.kz)*d;S.kx*=Math.exp(-3*d);S.kz*=Math.exp(-3*d);if(cin){nx=S.x;nz=S.z;}
  if(S.y<135&&!cin){const dx=nx-E.x,dz=nz-E.z,r=Math.hypot(dx,dz)||1;if(r<66){nx=E.x+dx/r*66;nz=E.z+dz/r*66;S.sp*=.9;}}
@@ -1248,9 +1250,9 @@ addEventListener('resize',size);if(self.ResizeObserver)new ResizeObserver(()=>{i
 let hudt=0;function draw(d){camera(d);setCut();cntDraw(d);$('vs').classList.toggle('off',S.mode!=='vs');$('hurt').style.opacity=hurtA*(S.view===0?.3:.55);const inside=S.mode==='play'&&S.view===0&&!S.lz;ck.visible=inside;$('hud').classList.toggle('in',inside);ren.clear();ren.render(sc,cam);if(inside){cockpit(d);ren.clearDepth();ren.render(cs,cc);}else hol=0;glitch(d,inside);if((hudt+=d)>.1){hudt=0;$('hs').textContent=Math.round(Math.abs(S.sp)*3.6)+' km/h';$('hh').textContent=Math.round(S.y)+' m';$('ht').textContent=`${S.broken}채`;$('hw').textContent=S.wins+'번';for(const[i,o]of[['s',S],['e',E]]){$(i+'v').textContent=o.hp;$(i+'b').style.transform=`scaleX(${o.hp/HPM})`;}$('hq').textContent=S.dc>0?`${Math.ceil(S.dc)}초`:'준비';$('bq').classList.toggle('on',S.dc<=0);$('hd').textContent=S.shc>0?`${Math.ceil(S.shc)}초 재정비`:'●'.repeat(S.shn)+'○'.repeat(SHN-S.shn);$('hp').style.transform=`scaleX(${S.pw})`;$('hl').style.transform=`scaleX(${S.rb===A?S.og/OG:S.lc})`;$('bz').classList.toggle('on',S.rb===A?S.og>=OG:S.lc>=1);}}
 let last=0;function frame(n){pace(n-last);let d=Math.min(.1,(n-last)/1000||0);last=n;const k=Math.max(1,Math.ceil(d/.034));if(flT&&S.empty){flT=false;upd();}if(SETON&&!S.net&&(S.mode==='play'||S.mode==='ready'))d=0;else for(let i=0;i<k;i++)step(d/k);draw(d);if(!self.__still&&!seeing)requestAnimationFrame(frame);}
 /* ───── 각성: X로 한 전투에 한 번, 컷신 5초 뒤 30초 동안 ─────
-   대신고: 손이 들어가고 기관총. X를 누르고 있으면 초당 6발, 한 발 2
+   대신고: 손이 들어가고 기관총. X를 누르고 있으면 초당 8발, 한 발 2
    대성고: 손등 일본도. X로 참격 → 참격 → 회전 참격. 상대가 떠 있으면 칼이 갈고리처럼 날아간다 */
-const AW={dur:30,cine:5,rate:6,dmg:2,speed:1500,range:1500,spread:.008,cd:1,slash:18,spin:14,hook:720};
+const AW={dur:30,cine:5,rate:8,dmg:2,speed:1500,range:1500,spread:.008,cd:1,slash:18,spin:14,hook:720};
 const av=(x,y,z)=>new THREE.Vector3(x,y,z),aq=new THREE.Quaternion(),am=new THREE.Matrix4();
 const awBusy=()=>S.oz||S.pz||S.wz;
 /* 무기 */
@@ -1280,10 +1282,13 @@ function arc(x,y,z,h,tilt,r,flat){const a=ARCS.filter(q=>q.flat===!!flat).reduce
 /* 팔을 원하는 방향으로: u 위팔, d 아래팔 (몸통 기준, x는 바깥쪽이 s) */
 function basis(o,dir,nor,k){const Y=dir.clone().normalize().negate(),X=nor.clone().addScaledVector(Y,-nor.dot(Y)).normalize(),Z=X.clone().cross(Y);am.makeBasis(X,Y,Z);aq.setFromRotationMatrix(am);o.quaternion.slerp(aq,k);}
 const POSE={cross:s=>[av(s*-.04,-.8,s<0?.7:.45),av(s*-.85,.46,s<0?.42:.2)],open:s=>[av(s*.85,-.3,.15),av(s*.95,.05,.3)],low:s=>[av(s*.5,-.86,.05),av(s*.72,-.66,.22)],ready:s=>[av(s*.3,-.95,.05),av(s*.5,-.72,.48)],back:s=>[av(s*.6,-.7,-.4),av(s*.9,-.4,-.15)],front:s=>[av(s*.1,-.5,.85),av(s*-.35,.15,.92)]};
-function bArms(name,k){for(const r of RV.arms){const s=r.s,[u,d]=POSE[name](s);basis(r.a,u.normalize(),av(1,0,0),k);const qi=r.a.quaternion.clone().invert(),dl=d.normalize().applyQuaternion(qi),nl=av(0,.05,1).applyQuaternion(qi);dl.x*=s;nl.x*=s;basis(r.e,dl,nl,k);}}
-function bLegs(k){for(const l of RV.legs){l.g.rotation.z=mix(l.g.rotation.z,l.s*11.5*D,k);l.f.rotation.z=mix(l.f.rotation.z,-11.5*D,k);}}
+/* 각성 자세는 평소 자세 코드가 안 건드리는 축까지 돌리므로, 매 프레임 시작할 때 원래대로 되돌린다 */
+let bent=false;const LEG0=RV.legs.map(l=>[l.g.rotation.z,l.f.rotation.z]);
+function unbend(){if(!bent)return;bent=false;for(const r of RV.arms){r.a.rotation.set(0,0,r.s*6*D);r.e.rotation.set(0,0,0);}RV.legs.forEach((l,i)=>{l.g.rotation.z=LEG0[i][0];l.f.rotation.z=LEG0[i][1];});}
+function bArms(name,k){bent=true;for(const r of RV.arms){const s=r.s,[u,d]=POSE[name](s);basis(r.a,u.normalize(),av(1,0,0),k);const qi=r.a.quaternion.clone().invert(),dl=d.normalize().applyQuaternion(qi),nl=av(0,.05,1).applyQuaternion(qi);dl.x*=s;nl.x*=s;basis(r.e,dl,nl,k);}}
+function bLegs(k){bent=true;for(const l of RV.legs){l.g.rotation.z=mix(l.g.rotation.z,l.s*11.5*D,k);l.f.rotation.z=mix(l.f.rotation.z,-11.5*D,k);}}
 const kat=(k)=>{for(const b of KAT){b.visible=k>.01;b.scale.set(1,Math.max(.01,k),1);}};
-function hands(k){for(const s of['L','R']){const h=N['hand_'+s];if(h)h.scale.setScalar(Math.max(.001,k));}}
+function hands(k){for(const s of['L','R']){const h=N['hand_'+s];if(!h)continue;h.scale.setScalar(Math.max(.001,k));for(const m of h.userData.palm||[])m.visible=k>.5;}}
 /* 기관총을 손목에 놓고 목표를 겨눈다 */
 function gunAt(o,k,aim,spin){for(let i=0;i<2;i++){const g=GUN[i];if(!g)return;g.visible=k>.01;if(!g.visible)continue;N['hand_'+(i?'R':'L')].getWorldPosition(g.position);g.lookAt(aim);g.scale.set(1,1,Math.max(.05,k));if(spin)g.rotateZ(Math.sin(time*90)*.02);}}
 const muzzle=(i,v)=>{const g=GUN[i];return g?v.set(0,0,60).applyQuaternion(g.quaternion).add(g.position):v.set(0,0,0);};
@@ -1311,7 +1316,7 @@ function shotsTick(d){for(const s of SHOTS){if(s.t<0)continue;s.t+=d;const len=A
    if(T.down<=0&&Math.hypot(s.p.x-T.x,s.p.z-T.z)<34&&s.p.y>(T.y||0)&&s.p.y<(T.y||0)+150){if(s.real)shotHit(s.o,T,s.p,s.v.x,s.v.z);end=true;}
    else if(s.p.y<0){puff(s.p.x,3,s.p.z,2,10,16,0xcdbb98,.6,.6);end=true;}
    else{let hit=false;near(GH,s.p.x,s.p.z,60,b=>{if(!hit&&b.alive&&s.p.y<b.top&&Math.hypot(b.x-s.p.x,b.z-s.p.z)<b.r*.7)hit=true;});if(hit){puff(s.p.x,s.p.y,s.p.z,3,12,20,0xd5d0c3,.6,.7);if((s.o.gi&3)===0)wreck(s.p.x,s.p.z,8,s.v.x,s.v.z,40,s.p.y,s.p.y-30);end=true;}}}
-  if(end){s.t=-1;s.m.visible=false;continue;}s.m.visible=true;s.m.position.copy(s.p).addScaledVector(s.v,-Math.min(34,s.t*AW.speed));s.m.lookAt(s.p);s.m.scale.set(2.4,2.4,Math.min(34,s.t*AW.speed));}
+  if(end){s.t=-1;s.m.visible=false;continue;}s.m.visible=true;s.m.position.copy(s.p).addScaledVector(s.v,-Math.min(39,s.t*AW.speed));s.m.lookAt(s.p);s.m.scale.set(2.76,2.76,Math.min(39,s.t*AW.speed));}
  for(const f of FLASH)if(f.visible&&(f.userData.t-=d)<=0)f.visible=false;
  for(const a of ARCS){if(!a.m.visible)continue;a.t+=d;const u=a.t/a.l;if(u>=1){a.m.visible=false;continue;}a.m.scale.setScalar(a.r*(.55+.6*u));a.m.material.opacity=1-u*u;if(a.flat)a.m.rotateZ(d*11);}}
 /* 참격 */
