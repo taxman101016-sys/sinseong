@@ -1250,9 +1250,9 @@ addEventListener('resize',size);if(self.ResizeObserver)new ResizeObserver(()=>{i
 let hudt=0;function draw(d){camera(d);setCut();cntDraw(d);$('vs').classList.toggle('off',S.mode!=='vs');$('hurt').style.opacity=hurtA*(S.view===0?.3:.55);const inside=S.mode==='play'&&S.view===0&&!S.lz;ck.visible=inside;$('hud').classList.toggle('in',inside);ren.clear();ren.render(sc,cam);if(inside){cockpit(d);ren.clearDepth();ren.render(cs,cc);}else hol=0;glitch(d,inside);if((hudt+=d)>.1){hudt=0;$('hs').textContent=Math.round(Math.abs(S.sp)*3.6)+' km/h';$('hh').textContent=Math.round(S.y)+' m';$('ht').textContent=`${S.broken}채`;$('hw').textContent=S.wins+'번';for(const[i,o]of[['s',S],['e',E]]){$(i+'v').textContent=o.hp;$(i+'b').style.transform=`scaleX(${o.hp/HPM})`;}$('hq').textContent=S.dc>0?`${Math.ceil(S.dc)}초`:'준비';$('bq').classList.toggle('on',S.dc<=0);$('hd').textContent=S.shc>0?`${Math.ceil(S.shc)}초 재정비`:'●'.repeat(S.shn)+'○'.repeat(SHN-S.shn);$('hp').style.transform=`scaleX(${S.pw})`;$('hl').style.transform=`scaleX(${S.rb===A?S.og/OG:S.lc})`;$('bz').classList.toggle('on',S.rb===A?S.og>=OG:S.lc>=1);}}
 let last=0;function frame(n){pace(n-last);let d=Math.min(.1,(n-last)/1000||0);last=n;const k=Math.max(1,Math.ceil(d/.034));if(flT&&S.empty){flT=false;upd();}if(SETON&&!S.net&&(S.mode==='play'||S.mode==='ready'))d=0;else for(let i=0;i<k;i++)step(d/k);draw(d);if(!self.__still&&!seeing)requestAnimationFrame(frame);}
 /* ───── 각성: X로 한 전투에 한 번, 컷신 5초 뒤 30초 동안 ─────
-   대신고: 손이 들어가고 기관총. X를 누르고 있으면 초당 8발, 한 발 2
+   대신고: 손이 들어가고 기관총. X를 누르고 있으면 초당 8발 유도탄(사정거리 있음), 한 발 3
    대성고: 손등 일본도. X로 참격 → 참격 → 회전 참격. 상대가 떠 있으면 칼이 갈고리처럼 날아간다 */
-const AW={dur:30,cine:5,rate:8,dmg:2,speed:1500,range:1500,spread:.008,cd:1,slash:18,spin:14,hook:720};
+const AW={dur:30,cine:5,rate:8,dmg:3,speed:850,range:900,turn:6,spread:.008,cd:1,slash:18,spin:14,hook:720};
 const av=(x,y,z)=>new THREE.Vector3(x,y,z),aq=new THREE.Quaternion(),am=new THREE.Matrix4();
 const awBusy=()=>S.oz||S.pz||S.wz;
 /* 무기 */
@@ -1274,7 +1274,7 @@ awLoad('GUNG',GUN);awLoad('SPRG',SPEAR);
  const cyl=new THREE.CylinderGeometry(1,1,1,8);cyl.rotateX(PI/2);cyl.translate(0,0,.5);
  const lm=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false});
  for(let i=0;i<2;i++){const m=new THREE.Mesh(cyl,lm(0xff5a48));m.visible=false;m.frustumCulled=false;awG.add(m);CABLE.push(m);}
- for(let i=0;i<120;i++){const m=new THREE.Mesh(cyl,lm(0x58ffa0));m.visible=false;m.frustumCulled=false;awG.add(m);SHOTS.push({m,t:-1,p:av(),v:av(),o:null,real:false});}
+ for(let i=0;i<120;i++){const m=new THREE.Mesh(cyl,lm(0xffa23c));m.visible=false;m.frustumCulled=false;awG.add(m);SHOTS.push({m,t:-1,p:av(),v:av(),o:null,real:false});}
  for(let i=0;i<4;i++){const s=gs();s.material.color.set(0x8dffc0);s.material.blending=THREE.AdditiveBlending;awG.add(s);FLASH.push(s);}
  const sh=new THREE.Shape();sh.moveTo(-1,0);sh.quadraticCurveTo(0,.34,1,0);sh.quadraticCurveTo(0,.19,-1,0);const cut=new THREE.ShapeGeometry(sh,24),ring=new THREE.RingGeometry(.86,1,48,1,0,PI*.9);
  for(let i=0;i<8;i++){const flat=i>=4,m=new THREE.Mesh(flat?ring:cut,lm(0xff3b30));m.material.side=THREE.DoubleSide;m.visible=false;m.frustumCulled=false;awG.add(m);ARCS.push({m,t:9,l:flat?.35:.28,r:80,flat});}}
@@ -1311,12 +1311,15 @@ function shotHit(o,T,p,fx,fz){if(o.dead)return;const dx=o.x-T.x,dz=o.z-T.z,r=Mat
  if(S.net){if(o===S)nev('g',0,r2(fx),r2(fz));return;}dealt(T,AW.dmg);}
 function shieldChip(T){if(T.bul<6)return;T.bul=0;T.shn--;T.bk=1;if(T.shn<=0){T.shc=SHC;T.shT=0;say(T===S?`방패 끝! ${SHC}초 재정비`:'상대 방패를 뚫었어!',1.5);}}
 function dealt(T,n){hurt(T,n);if(T.hp<=0){ko(T);return;}if(T===S){hurtA=Math.max(hurtA,.5);say(`맞았어! ${n}`,.5);}else say(`명중! ${n}`,.5);}
+/* 유도: 상대가 사정거리 안에 있고 앞쪽이면 꺾는다. 가까울수록 더 급하게 꺾어야 빗나가지 않는다 */
+const hv=new THREE.Vector3();
+function homing(s,T,d){if(T.down>0)return;hv.set(T.x,(T.y||0)+80,T.z).sub(s.p);const l=hv.length();if(l<1||l>AW.range)return;hv.divideScalar(l);const c=hv.dot(s.v);if(c<-.3)return;const a=Math.acos(Math.min(1,c));if(a>.001)s.v.lerp(hv,Math.min(1,(AW.turn+2400/Math.max(l,60))*d/a)).normalize();}
 function shotsTick(d){for(const s of SHOTS){if(s.t<0)continue;s.t+=d;const len=AW.speed*d,T=foe(s.o),n=Math.max(1,Math.ceil(len/12));let end=s.t*AW.speed>AW.range;
-  for(let j=0;j<n&&!end;j++){s.p.addScaledVector(s.v,len/n);
+  for(let j=0;j<n&&!end;j++){homing(s,T,d/n);s.p.addScaledVector(s.v,len/n);
    if(T.down<=0&&Math.hypot(s.p.x-T.x,s.p.z-T.z)<34&&s.p.y>(T.y||0)&&s.p.y<(T.y||0)+150){if(s.real)shotHit(s.o,T,s.p,s.v.x,s.v.z);end=true;}
    else if(s.p.y<0){puff(s.p.x,3,s.p.z,2,10,16,0xcdbb98,.6,.6);end=true;}
    else{let hit=false;near(GH,s.p.x,s.p.z,60,b=>{if(!hit&&b.alive&&s.p.y<b.top&&Math.hypot(b.x-s.p.x,b.z-s.p.z)<b.r*.7)hit=true;});if(hit){puff(s.p.x,s.p.y,s.p.z,3,12,20,0xd5d0c3,.6,.7);if((s.o.gi&3)===0)wreck(s.p.x,s.p.z,8,s.v.x,s.v.z,40,s.p.y,s.p.y-30);end=true;}}}
-  if(end){s.t=-1;s.m.visible=false;continue;}s.m.visible=true;s.m.position.copy(s.p).addScaledVector(s.v,-Math.min(39,s.t*AW.speed));s.m.lookAt(s.p);s.m.scale.set(2.76,2.76,Math.min(39,s.t*AW.speed));}
+  if(end){s.t=-1;s.m.visible=false;continue;}s.m.visible=true;s.m.position.copy(s.p).addScaledVector(s.v,-Math.min(30,s.t*AW.speed));s.m.lookAt(s.p);s.m.scale.set(4,4,Math.min(30,s.t*AW.speed));}
  for(const f of FLASH)if(f.visible&&(f.userData.t-=d)<=0)f.visible=false;
  for(const a of ARCS){if(!a.m.visible)continue;a.t+=d;const u=a.t/a.l;if(u>=1){a.m.visible=false;continue;}a.m.scale.setScalar(a.r*(.55+.6*u));a.m.material.opacity=1-u*u;if(a.flat)a.m.rotateZ(d*11);}}
 /* 참격 */
@@ -1357,7 +1360,7 @@ function awClear(){wEnd();hands(1);kat(0);for(const g of GUN)if(g)g.visible=fals
 /* 매 순간: 컷신 진행, 남은 시간, 연사 */
 function awTick(d){
  if(S.wz){const o=S.lt;S.lt+=d;const t=S.lt,at=k=>o<k&&t>=k;if(AT.rb===A){if(at(1)){boom(.4,80,.5,900);S.shake=.25;}if(at(1.9))boom(.5,55,.7,700);if(at(2.6))rise();if(t>3.5&&t<4.9){S.shake=Math.max(S.shake,.16);if(Math.floor(o*8)!==Math.floor(t*8))boom(.25,150,.1,2200);}}else{if(at(.8))boom(.3,200,.4,1500);if(at(1.7)||at(1.95)||at(2.2))boom(.3,140,.2,1800);if(at(2.6)){boom(.6,90,.8,1400);S.shake=.4;}if(at(3.15)){boom(.5,260,.6,2200);S.shake=.3;}if(at(4)){boom(.6,50,1,500);S.shake=.35;}}
-   if(t>=AW.cine){const w=AT;wEnd();S.lz=false;S.lt=0;S.vj=1;w.aw=AW.dur;w.combo=0;w.acd=.3;w.fc=0;if(w===S)say(S.rb===A?(coarse?'사격 버튼을 누르고 있으면 기관총이 나가':`${KY('aw')}를 누르고 있으면 기관총. 마우스를 누른 채 움직여 조준해`):(coarse?'참격 버튼을 눌러':`${KY('aw')}로 참격! 세 번째는 회전`),3.4);else say(`${w.rb.name} 로봇이 각성했어`,2);}return;}
+   if(t>=AW.cine){const w=AT;wEnd();S.lz=false;S.lt=0;S.vj=1;w.aw=AW.dur;w.combo=0;w.acd=.3;w.fc=0;if(w===S)say(S.rb===A?(coarse?'사격 버튼을 누르고 있으면 유도탄이 나가':`${KY('aw')}를 누르고 있으면 유도탄. 마우스를 누른 채 움직여 조준해`):(coarse?'참격 버튼을 눌러':`${KY('aw')}로 참격! 세 번째는 회전`),3.4);else say(`${w.rb.name} 로봇이 각성했어`,2);}return;}
  const live=S.mode==='play'&&!S.over&&!awBusy()&&!S.lz;
  for(const o of[S,E]){o.acd=Math.max(0,(o.acd||0)-d);
   /* 연습에서는 한 판이 끝나고 상대가 일어나면 다시 쓸 수 있다 */if(!S.ai&&!S.net){if(E.down>0)S.wasDown=1;else if(S.wasDown){S.wasDown=0;S.awu=0;}}
